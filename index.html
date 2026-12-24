@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gully FC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Football on the ground behind your building. 3 v 3, right in the browser.">
+<meta name="theme-color" content="#3f6fae">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gully FC">
+<meta property="og:description" content="Football on the ground behind your building. 3 v 3, right in the browser.">
+<meta property="og:url" content="https://deepshal99.github.io/gully/">
+<meta property="og:image" content="https://deepshal99.github.io/gully/share.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="preload" as="font" type="font/woff2" href="Anek.woff2" crossorigin>
+<style>
+@font-face { font-family: Anek; src: url(Anek.woff2) format("woff2"); font-display: block; }
+/* The loading page is the game's own title: the same street, the same painted walls to press, in the game's own units, so one turns into the other. --u is set by page.js. */
+:root { --u: .75px; --navy: #17205e; --cream: #fff6e4; --marigold: #ffb01f; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #b58d68; font-family: Anek, sans-serif; font-weight: 800; color: var(--cream); -webkit-user-select: none; user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; background: none; touch-action: none; }
+button { font: inherit; border: 0; padding: 0; color: inherit; background: none; cursor: pointer; }
+#cover { position: fixed; inset: 0; overflow: hidden; transition: opacity .45s ease; }
+#cover.away { opacity: 0; pointer-events: none; }
+/* The picture covers the window, and the walls stay on it whatever the shape. */
+.street { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.778vh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); background: url(back.webp) 0 0 / 100% 100%; }
+.street i { position: absolute; opacity: 0; background: 0 0 / 100% 100%; transition: opacity .3s; pointer-events: none; }
+.w1 { left: 14.250%; top: 21.000%; width: 23.625%; height: 43.111%; } .w2 { left: 38.375%; top: 32.556%; width: 23.250%; height: 31.000%; } .w0 { left: 62.375%; top: 21.000%; width: 22.750%; height: 43.111%; }
+i.w1 { background-image: url(wall1.webp); } i.w2 { background-image: url(wall2.webp); } i.w0 { background-image: url(wall0.webp); }
+.look1 i.w1, .look1 i.w2, .look0 i.w0, .look0 i.w2 { opacity: 1; }
+.mode { position: absolute; outline: none; }
+.mode:focus-visible { outline: calc(5 * var(--u)) solid var(--marigold); outline-offset: calc(4 * var(--u)); }
+.logo { position: absolute; left: 50%; top: calc(26 * var(--u)); width: calc(430 * var(--u)); transform: translateX(-50%); pointer-events: none; }
+.foot { position: absolute; left: calc(72 * var(--u)); right: calc(72 * var(--u)); bottom: calc(60 * var(--u)); display: flex; align-items: flex-end; gap: calc(44 * var(--u)); pointer-events: none; }
+/* The way in fills up while the game arrives. */
+.pill { position: relative; overflow: hidden; flex: none; height: calc(76 * var(--u)); min-width: calc(201 * var(--u)); padding: calc(6 * var(--u)) calc(52 * var(--u)) 0; border-radius: calc(14 * var(--u)); background: var(--cream); color: var(--navy); font-size: calc(50 * var(--u)); line-height: 1; pointer-events: auto; transition: transform .12s; }
+.pill:hover, .pill:focus-visible { transform: scale(1.04); outline: none; } .pill:active { transform: scale(.97); }
+.pill span { position: relative; }
+.bar { position: absolute; inset: 0; background: var(--marigold); clip-path: inset(0 100% 0 0); transition: clip-path .3s linear; }
+.keys { display: flex; flex-wrap: wrap; gap: calc(8 * var(--u)); max-width: calc(930 * var(--u)); }
+.tag { display: flex; align-items: center; gap: calc(11 * var(--u)); height: calc(54 * var(--u)); padding: 0 calc(18 * var(--u)) 0 calc(7 * var(--u)); border-radius: calc(12 * var(--u)); background: var(--cream); color: var(--navy); font-size: calc(30 * var(--u)); line-height: 1; white-space: nowrap; }
+.tag b { display: grid; place-items: center; min-width: calc(42 * var(--u)); height: calc(40 * var(--u)); padding: calc(3 * var(--u)) calc(10 * var(--u)) 0; border-radius: calc(8 * var(--u)); background: var(--navy); color: var(--cream); font-size: calc(24 * var(--u)); font-weight: 800; }
+.tag span { padding-top: calc(4 * var(--u)); }
+#hint { position: fixed; left: 50%; bottom: calc(60 * var(--u)); transform: translateX(-50%); padding: calc(15 * var(--u)) calc(24 * var(--u)) calc(9 * var(--u)); border-radius: calc(12 * var(--u)); background: var(--cream); color: var(--navy); font-size: calc(32 * var(--u)); line-height: 1; opacity: 0; pointer-events: none; transition: opacity .2s; }
+#hint.show { opacity: 1; }
+#note { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-end; gap: 22px; padding: 0 28px max(44px, env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(rgba(23, 32, 94, 0) 58%, rgba(23, 32, 94, .94) 74%), url(back.webp) 50% 50% / cover; }
+#note.show { display: flex; }
+#note img { position: absolute; top: max(48px, env(safe-area-inset-top)); width: min(72vw, 380px); height: auto; }
+#note p { font-size: 25px; line-height: 1.25; max-width: 17em; text-wrap: balance; }
+#note button { height: 60px; padding: 5px 34px 0; border-radius: 12px; background: var(--cream); color: var(--navy); font-size: 27px; line-height: 1; }
+#note button:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .pill, #cover, .street i { transition-duration: .01s; } }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1" aria-label="Gully FC"></canvas>
+<main id="cover">
+  <div class="street">
+    <i class="w1"></i><i class="w2"></i><i class="w0"></i>
+    <button class="mode w1" data-mode="1" aria-label="1 v 1"></button>
+    <button class="mode w2" data-mode="2" aria-label="3 v 3"></button>
+    <button class="mode w0" data-mode="0" aria-label="Kickabout"></button>
+  </div>
+  <img class="logo" src="logo.webp" alt="Gully FC">
+  <div class="foot">
+    <button class="pill" id="go"><div class="bar" role="progressbar" aria-label="Loading"></div><span>Play</span></button>
+    <div class="keys">
+      <div class="tag"><b>WASD</b><span>Run</span></div>
+      <div class="tag"><b>Shift</b><span>Sprint</span></div>
+      <div class="tag"><b>Left click</b><span>Hold to shoot</span></div>
+      <div class="tag"><b>Right click</b><span>Pass</span></div>
+      <div class="tag"><b>Space</b><span>Trick</span></div>
+      <div class="tag"><b>E</b><span>Tackle</span></div>
+      <div class="tag"><b>Q</b><span>Power</span></div>
+    </div>
+  </div>
+</main>
+<div id="hint">Click to aim with the mouse</div>
+<div id="note"><img src="logo.webp" alt="Gully FC"><p></p><button></button></div>
+<script>window.PACK = {"version":"0.9.0","data":"5df6eddaa42618c6ed3d0a791e968f8f.data","code":"228ae9f9d44926c0be0f5f2db7b1421a.wasm","framework":"a25c3d4534c4d91521290dea402e74dd.framework.js","loader":"5695708346d62f55105e7fc75dbaf42e.loader.js","files":{"5df6eddaa42618c6ed3d0a791e968f8f.data":{"raw":44388495,"br":35237675,"gz":37502677},"228ae9f9d44926c0be0f5f2db7b1421a.wasm":{"raw":35800190,"br":6839972,"gz":10349096}},"songs":{"VadodoraBed":217.731950,"Vadodora":217.731950,"Jalandhar":237.037029,"Naraina":201.481474}};</script>
+<script src="page.js?96651210"></script>
+</body>
+</html>
